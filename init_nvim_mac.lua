@@ -180,6 +180,15 @@ require("lazy").setup({
 				opts.styles.notification.wo = opts.styles.notification.wo or {}
 				opts.styles.notification.wo.wrap = true
 
+				local keys = vim.tbl_get(opts, "dashboard", "preset", "keys") or {}
+				for _, k in ipairs(keys) do
+					if k.key == "f" then
+						k.action = function()
+							PkqFindFiles()
+						end
+					end
+				end
+
 				opts.explorer = opts.explorer or {}
 				opts.explorer.replace_netrw = false
 
@@ -748,7 +757,12 @@ require("lazy").setup({
 							return
 						end
 						-- \ll would go through vimtex's compiler and its log-based verdict
-						vim.keymap.set("n", "<localleader>ll", _G.PkqLatexCompile, { buffer = true, desc = "latexmk compile" })
+						vim.keymap.set(
+							"n",
+							"<localleader>ll",
+							_G.PkqLatexCompile,
+							{ buffer = true, desc = "latexmk compile" }
+						)
 						if _G.pkq_skim_inverse then
 							return
 						end
@@ -789,7 +803,7 @@ require("lazy").setup({
 				local skim_timer = vim.uv.new_timer()
 				skim_timer:start(1000, 1000, function()
 					vim.system(
-						{ "sh", "-c", "lsappinfo info -only name \"$(lsappinfo front)\"" },
+						{ "sh", "-c", 'lsappinfo info -only name "$(lsappinfo front)"' },
 						{ text = true },
 						function(res)
 							local is_front = (res.stdout or ""):match('"Skim"') ~= nil
@@ -919,12 +933,39 @@ iron.setup({
 -- ff: fuzzy search. Empty input shows nothing; otherwise only the top ff_max_items
 -- matches (by fuzzy score) are kept. Snacks ranks exactly the top 1000 via its topk heap.
 local ff_max_items = 1000
-vim.keymap.set("n", "ff", function()
+local ff_truncpath_hooked = false
+local function ff_hook_truncpath()
+	if ff_truncpath_hooked then
+		return
+	end
+	ff_truncpath_hooked = true
+	local util = Snacks.picker.util
+	local truncpath = util.truncpath
+	-- snacks passes formatters.file.truncate through as opts.kind, so the custom kind only affects ff
+	util.truncpath = function(path, len, opts)
+		if not (opts and opts.kind == "parent_dirs") then
+			return truncpath(path, len, opts)
+		end
+		local full = truncpath(path, math.huge, vim.tbl_extend("force", opts, { kind = "left" }))
+		if vim.api.nvim_strwidth(full) <= len then
+			return full
+		end
+		local parts = vim.split(full, "/")
+		local ret = table.remove(parts)
+		while #parts > 0 and vim.api.nvim_strwidth("../" .. parts[#parts] .. "/" .. ret) <= len do
+			ret = table.remove(parts) .. "/" .. ret
+		end
+		return "../" .. ret
+	end
+end
+function PkqFindFiles()
+	ff_hook_truncpath()
 	Snacks.picker.files({
 		hidden = true,
 		ignored = true,
 		follow = true, -- descend into symlinked dirs (e.g. zzzpkqoutput)
 		exclude = { "__pycache__/", ".git", ".hg", "zzzresources" },
+		formatters = { file = { truncate = "parent_dirs" } },
 		on_show = function(picker)
 			local m = picker.matcher
 			local run, on_done = m.run, m.on_done
@@ -953,7 +994,8 @@ vim.keymap.set("n", "ff", function()
 			m:run(picker) -- clear the list shown before the hook was installed
 		end,
 	})
-end, { desc = "Find files" })
+end
+vim.keymap.set("n", "ff", PkqFindFiles, { desc = "Find files" })
 vim.keymap.set("n", "fg", function()
 	Snacks.picker.grep({
 		hidden = true,
@@ -1130,7 +1172,7 @@ end
 --end
 
 local function get_log_path(inp)
-	local current_time = os.date("%Y%m%d_%H%M%S")
+	local current_time = os.date("%Y%m%d%H%M%S")
 	local tmp = GetAbsPath("a")
 	local abs_dir = tmp[2]
 	local cur_name = tmp[3]
@@ -1193,7 +1235,7 @@ function OpenLog()
 end
 
 --local function pkq_restart()
---    local current_time = os.date("%Y%m%d_%H%M%S")
+--    local current_time = os.date("%Y%m%d%H%M%S")
 --    local tmp = vim.fn.GetAbsPath("a")
 --    local abs_dir = tmp[2]
 --    local cur_name = tmp[3]
@@ -2104,16 +2146,52 @@ vim.keymap.set("n", ",f", function()
 	PkqRevealInExplorer(vim.fn.expand("%:p"))
 end, { noremap = true, desc = "Open file explorer" })
 
+local function bib_pkqlocaldir(key, bib_names)
+	local texdir = vim.fn.expand("%:p:h")
+	for name in bib_names:gmatch("[^,%s]+") do
+		local path = texdir .. "/" .. name:gsub("%.bib$", "") .. ".bib"
+		if vim.fn.filereadable(path) == 1 then
+			local in_entry = false
+			for _, l in ipairs(vim.fn.readfile(path)) do
+				if l:match("^%s*@") then
+					in_entry = l:match("^%s*@%w+%s*{%s*" .. vim.pesc(key) .. "%s*,") ~= nil
+				elseif in_entry then
+					local dir = l:match("^%s*pkqlocaldir%s*=%s*{([^}]+)}")
+					if dir then
+						return dir
+					end
+				end
+			end
+		end
+	end
+end
+
 local function citation_dir(key)
-	for _, l in ipairs(vim.api.nvim_buf_get_lines(0, 0, -1, false)) do
+	local lines = vim.api.nvim_buf_get_lines(0, 0, -1, false)
+	for _, l in ipairs(lines) do
 		local folder = l:match("\\bibitem{" .. vim.pesc(key) .. "}%s*\\path{([^}]+)}")
 		if folder then
-			for _, base in ipairs({ pkqMacHome .. "/project/paper_reading/pkq_citations", pkqMacHome .. "/project/paper_reading" }) do
+			for _, base in ipairs({
+				pkqMacHome .. "/project/paper_reading/pkq_citations",
+				pkqMacHome .. "/project/paper_reading",
+			}) do
 				if directory_exists(base .. "/" .. folder) then
 					return base .. "/" .. folder
 				end
 			end
 			return nil, folder
+		end
+	end
+	for _, l in ipairs(lines) do
+		local names = l:match("^[^%%]*\\bibliography{([^}]+)}")
+		if names then
+			local dir = bib_pkqlocaldir(key, names)
+			if dir then
+				if directory_exists(dir) then
+					return dir
+				end
+				return nil, dir
+			end
 		end
 	end
 end
@@ -2133,7 +2211,7 @@ vim.keymap.set("n", ",t", function()
 			end
 			local downloaded = false
 			for name in vim.fs.dir(dir) do
-				if name:sub(1, 1) ~= "." and name ~= "arxiv_id.txt" then
+				if name:sub(1, 1) ~= "." and name ~= "arxiv_id.txt" and name ~= "citation.bib" then
 					downloaded = true
 					break
 				end
@@ -2156,7 +2234,10 @@ vim.keymap.set("n", ",t", function()
 							vim.notify("Downloaded: " .. vim.trim(res.stdout or ""))
 							open_dir()
 						else
-							vim.notify("arxiv_fetch.py failed: " .. vim.trim((res.stderr or "") .. (res.stdout or "")), vim.log.levels.ERROR)
+							vim.notify(
+								"arxiv_fetch.py failed: " .. vim.trim((res.stderr or "") .. (res.stdout or "")),
+								vim.log.levels.ERROR
+							)
 						end
 					end)
 				end
@@ -2168,19 +2249,15 @@ vim.keymap.set("n", ",t", function()
 		end
 	end
 
-	local curfile = vim.fn.expand("%:p")
-	local project_name = curfile:match(pkqMacHome .. "/project/([^/]+)/pkq_configs")
-		or curfile:match(pkqMacHome .. "/project/zzzpkqoutput/([^/]+)/select_running_job")
-	if project_name then
-		local word = vim.fn.expand("<cword>")
-		if word and word ~= "" then
-			local output_dir = pkqMacHome .. "/project/zzzpkqoutput/" .. project_name .. "/" .. word
-			if directory_exists(output_dir) then
-				local log_path = output_dir .. "/nohup_monitor.log"
-				OpenOrSwitchToFile(log_path)
-				-- ToggleAutoRefresh()
-				return
-			end
+	local word = vim.fn.expand("<cword>")
+	if word and word ~= "" then
+		local matches = vim.fn.glob(pkqMacHome .. "/project/zzzpkqoutput/*/" .. word, false, true)
+		local output_dir = matches[1]
+		if output_dir and directory_exists(output_dir) then
+			local log_path = output_dir .. "/nohup_monitor.log"
+			OpenOrSwitchToFile(log_path)
+			-- ToggleAutoRefresh()
+			return
 		end
 	end
 
@@ -3405,7 +3482,7 @@ run_batch_step = function(template_path, output_path, batch_entries, index, keys
 
 	local entry = batch_entries[index]
 	-- tmpdate recreated whenever run_batch_sequence(); it also names this run's config local_<tmpdate>.sh
-	local tmpdate = os.date("%Y%m%d_%H%M%S")
+	local tmpdate = os.date("%Y%m%d%H%M%S")
 	local config_path = output_path:format(tmpdate)
 	local cmd_base = "bash ~/project/common_tools/meta_script.sh " .. config_path .. " "
 
@@ -3526,11 +3603,29 @@ run_batch_step = function(template_path, output_path, batch_entries, index, keys
 		if is_group_start then
 			-- created detached from nvim so that later runs of the group can split it before Terminal attaches
 			pane = vim.trim(vim.fn.system({
-				tmux, "new-session", "-d", "-s", session, "-x", "240", "-y", "60", "-P", "-F", "#{pane_id}",
+				tmux,
+				"new-session",
+				"-d",
+				"-s",
+				session,
+				"-x",
+				"240",
+				"-y",
+				"60",
+				"-P",
+				"-F",
+				"#{pane_id}",
 			}))
 		else
 			pane = vim.trim(vim.fn.system({
-				tmux, "split-window", "-h", "-t", session, "-P", "-F", "#{pane_id}",
+				tmux,
+				"split-window",
+				"-h",
+				"-t",
+				session,
+				"-P",
+				"-F",
+				"#{pane_id}",
 			}))
 			vim.fn.system({ tmux, "select-layout", "-t", session, "even-horizontal" })
 		end
@@ -3727,17 +3822,22 @@ run_batch_step = function(template_path, output_path, batch_entries, index, keys
 		sync_cmd[#sync_cmd + 1] = "bash " .. vim.fn.shellescape(sync_script) .. " " .. vim.fn.shellescape(repo)
 	end
 	vim.notify("Batch: committing common_tools and " .. dir_name)
-	vim.fn.jobstart({ "bash", "-c", table.concat(sync_cmd, " && ") .. " >" .. vim.fn.shellescape(sync_log) .. " 2>&1" }, {
-		on_exit = function(_, code)
-			vim.schedule(function()
-				if code ~= 0 then
-					pkq_batch_fail(string.format("sync_and_commit_repo.sh failed (exit %d), see %s", code, sync_log))
-					return
-				end
-				start_run()
-			end)
-		end,
-	})
+	vim.fn.jobstart(
+		{ "bash", "-c", table.concat(sync_cmd, " && ") .. " >" .. vim.fn.shellescape(sync_log) .. " 2>&1" },
+		{
+			on_exit = function(_, code)
+				vim.schedule(function()
+					if code ~= 0 then
+						pkq_batch_fail(
+							string.format("sync_and_commit_repo.sh failed (exit %d), see %s", code, sync_log)
+						)
+						return
+					end
+					start_run()
+				end)
+			end,
+		}
+	)
 
 	-- if not is_first_server then
 	-- 	start_run()
@@ -3982,7 +4082,7 @@ local function f10_run_lines(lines)
 	local log_dir = prefix .. "zzzpkqoutput/" .. dir_name
 	local tmp_dir = log_dir .. "/pkqtmptmp"
 	vim.fn.mkdir(tmp_dir, "p")
-	local timestamp = os.date("%Y%m%d_%H%M%S")
+	local timestamp = os.date("%Y%m%d%H%M%S")
 
 	local tmp_file = tmp_dir .. "/" .. timestamp .. "_sel.sh"
 	local f = io.open(tmp_file, "w")

@@ -14,6 +14,10 @@ A paper is skipped if a non-placeholder folder with that name already exists any
 Sources are extracted (tar.gz, or a single gzipped .tex saved as main.tex); PDF-only submissions are saved as <folder>.pdf.
 The downloaded archive is deleted after extraction. The last output line per paper is `<id>\t<status>\t<folder>`,
 where the folder name is what goes into `\\bibitem{key} \\path{<folder>}`.
+Every processed folder (new, placeholder or already existing) also gets citation.bib, arXiv's BibTeX entry for the
+paper with the folder's absolute path added as its first field, pkqlocaldir={...} (an existing citation.bib only gets
+that field added if missing). To backfill it without downloading anything, pass the ids or folder names
+with --placeholder (without it, a placeholder folder's source is downloaded).
 """
 
 import argparse
@@ -31,6 +35,7 @@ PAPER_READING = "/Users/jinma63/project/paper_reading"
 DEST_ROOT = os.path.join(PAPER_READING, "pkq_citations")
 UA = {"User-Agent": "Mozilla/5.0 (arxiv-fetch)"}
 ID_FILE = "arxiv_id.txt"
+BIB_FILE = "citation.bib"
 ARXIV_ID = re.compile(r"\d{4}\.\d{4,5}(v\d+)?|[a-z-]+(\.[A-Z]{2})?/\d{7}(v\d+)?")
 
 
@@ -50,6 +55,32 @@ def arxiv_title(arxiv_id):
     return " ".join(title.text.split())
 
 
+def add_localdir(bib, dest):
+    if re.search(r"^\s*pkqlocaldir\s*=", bib, re.M):
+        return bib
+    head, _, rest = bib.partition("\n")
+    return f"{head}\n      pkqlocaldir={{{os.path.abspath(dest)}}},\n{rest}"
+
+
+def write_bib(arxiv_id, dest):
+    path = os.path.join(dest, BIB_FILE)
+    if os.path.exists(path):
+        with open(path) as f:
+            bib = f.read().strip()
+    else:
+        try:
+            bib = get(f"https://arxiv.org/bibtex/{arxiv_id}").decode("utf-8").strip()
+            if not bib.startswith("@"):
+                raise ValueError("response is not a BibTeX entry")
+        except Exception as e:
+            print(f"{arxiv_id}\tWARNING\tno BibTeX: {e}", file=sys.stderr)
+            return
+    new = add_localdir(bib, dest)
+    if new != bib or not os.path.exists(path):
+        with open(path, "w") as f:
+            f.write(new + "\n")
+
+
 def folder_name(title):
     name = re.sub(r"[^A-Za-z0-9-]+", "_", title)
     return re.sub(r"_+", "_", name).strip("_")
@@ -60,7 +91,8 @@ def norm(name):
 
 
 def is_placeholder(path):
-    return [f for f in os.listdir(path) if not f.startswith(".")] == [ID_FILE]
+    files = {f for f in os.listdir(path) if not f.startswith(".")}
+    return ID_FILE in files and files <= {ID_FILE, BIB_FILE}
 
 
 def find_existing(name, include_placeholders=False):
@@ -122,11 +154,13 @@ def fetch(arxiv_id, name=None, placeholder=False):
     name = name or folder_name(arxiv_title(arxiv_id))
     existing = find_existing(name, include_placeholders=placeholder)
     if existing:
+        write_bib(arxiv_id, existing)
         return "exists", os.path.basename(existing), existing
     dest = os.path.join(DEST_ROOT, name)
     os.makedirs(dest, exist_ok=True)
     with open(os.path.join(dest, ID_FILE), "w") as f:
         f.write(arxiv_id + "\n")
+    write_bib(arxiv_id, dest)
     if placeholder:
         return "placeholder", name, dest
     archive = os.path.join(dest, "src.archive")
