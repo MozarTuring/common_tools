@@ -595,8 +595,16 @@ if [[ "$1" == *"/local_${2}.sh" ]]; then
     # output goes to the terminal and to ${local_dir}/ssh_output.log; stdin stays the terminal, so -t still gets a tty
     ssh -o ConnectTimeout=10 -t "$PKQ_SERVER_NAME" "bash --login ${run_dir_home}/project_remote_pkq/common_tools_pikaq/meta_script.sh ${PKQ_MODE} ${run_dir_home} ${last_commit} ${_project_name} ${_git_branch} $PKQ_SERVER_NAME ${run_dir_remote} ${PKQ_RUN_START_TIME}" 2>&1 | tee "${local_dir}/ssh_output.log" # >>"$nohup_log" 2>&1 &
     # the pipe's status is tee's: re-raise a failed ssh so the ERR trap still fires as before
+
     _ssh_rc=${PIPESTATUS[0]}
     [[ ${_ssh_rc} -eq 0 ]] || (exit ${_ssh_rc})
+    # a 7th field ssh_done: select_running_job.sh then waits for the job id instead of killing this run's ssh
+    if [[ -n "${_recorded}" ]]; then
+        _jobs_lock
+        awk -F, -v OFS=, -v t="${PKQ_RUN_START_TIME}" '$6 == t { $7 = "ssh_done" } 1' "${_jobs_file}" >"${_jobs_file}.tmp"
+        mv "${_jobs_file}.tmp" "${_jobs_file}"
+        _jobs_unlock
+    fi
     # _ssh_pid=$!
     # (sleep "3600" && kill -TERM "$_ssh_pid" 2>/dev/null && echo "ERROR: SSH timed out" >>"$nohup_log") &
     # _timer_pid=$!

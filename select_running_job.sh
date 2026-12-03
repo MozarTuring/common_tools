@@ -68,24 +68,38 @@ _ssh_ok() {
 _handled=" "
 local_dir=""
 
+# pids of meta_script.sh's ssh for the run of server $1 started at $2 (its remote command ends with the start time)
+_run_ssh_pids() {
+    pgrep -f "ssh -o ConnectTimeout=10 -t $1 bash --login .*/meta_script\.sh .* $2\$" || true
+}
+
 # every run of the group except the selected one (none before a selection), reread from the jobs file until each
 # line is handled:
 #   job id recorded -> scancel the remote job
-#   no job id yet   -> wait: meta_script.sh fills in the job id (then scancel it) or removes its line on an error or
-#                      Ctrl-C (nothing to cancel)
-# killing a run in its ssh instead could orphan a job already submitted on the remote
-# the local output dirs of cancelled runs are removed at the end; a run whose scancel was not confirmed keeps it
+#   no job id, ssh_done -> wait: meta_script.sh fills in the job id (then scancel it) or removes its line
+#   no job id, no ssh_done -> kill its ssh, found by server and start time (meta_script.sh's ERR trap then removes its
+#                      line); if no such ssh is found (it is just ending), wait as above
+# the local output dirs of cancelled or killed runs are removed at the end; a run whose scancel was not confirmed keeps it
 _cleanup_rest() {
-    local _drop=() _t _ts_re='^[0-9]{8}_[0-9]{6}$' _pending
+    local _drop=() _t _ts_re='^[0-9]{8}_[0-9]{6}$' _pending _pids _sshd
     while :; do
         _read_jobs
         _pending=()
         for _i in "${!_job_lines[@]}"; do
-            IFS=, read -r _srv _jid _rdh _br _ldir _stime <<<"${_job_lines[_i]}"
+            IFS=, read -r _srv _jid _rdh _br _ldir _stime _sshd <<<"${_job_lines[_i]}"
             [[ -z "${_stime}" || "${_handled}" == *" ${_stime} "* ]] && continue
             if [[ -n "${_jid}" ]]; then
                 echo "cancel job ${_stime} of ${whichgroup}"
                 _cancel_line "${_i}" && _drop+=("${_stime}")
+                _handled+="${_stime} "
+                continue
+            fi
+            _pids=""
+            [[ "${_sshd}" == "ssh_done" ]] || _pids=$(_run_ssh_pids "${_srv}" "${_stime}")
+            if [[ -n "${_pids}" ]]; then
+                echo "kill ssh of ${_srv},${_stime} (no job id yet): pid ${_pids//$'\n'/ }"
+                kill ${_pids} 2>/dev/null || true
+                _drop+=("${_stime}")
                 _handled+="${_stime} "
                 continue
             fi
@@ -134,7 +148,7 @@ while [[ -z "${run_job}" ]]; do
         continue
     fi
     for _i in "${!_job_lines[@]}"; do
-        IFS=, read -r _srv _jid _rdh _br _ldir _stime <<<"${_job_lines[_i]}"
+        IFS=, read -r _srv _jid _rdh _br _ldir _stime _sshd <<<"${_job_lines[_i]}"
         # meta_script.sh fills in the job id, or removes its line on an error or Ctrl-C: reread next round
         if [[ -z "${_jid}" ]]; then
             echo "${_srv} ${_stime}: no job id yet"
