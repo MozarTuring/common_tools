@@ -423,16 +423,17 @@ if [[ "$1" == *"/local_${2}.sh" ]]; then
     _recorded=""
     # remove this run's line: select_running_job.sh waits on a line without a job id until it gets one or is gone
     _unrecord_run() {
-        [[ -n "${_recorded}" && -f "${_jobs_file}" ]] || return 0
-        [[ -n "${_have_lock}" ]] || _jobs_lock
-        awk -F, -v t="${PKQ_RUN_START_TIME}" '$6 != t' "${_jobs_file}" >"${_jobs_file}.tmp" &&
-            mv "${_jobs_file}.tmp" "${_jobs_file}"
-        _jobs_unlock
-        _recorded=""
-        echo "removed ${PKQ_RUN_START_TIME} from ${_jobs_file}" >&2
-        if [[ -n "${PKQ_RUN_START_TIME}" && -d "${local_dir_pre}/${PKQ_RUN_START_TIME}" ]]; then
-            rm -rf "${local_dir_pre:?}/${PKQ_RUN_START_TIME}"
-            echo "removed ${local_dir_pre}/${PKQ_RUN_START_TIME}" >&2
+        if [[ -n "${_recorded}" && -f "${_jobs_file}" ]]; then
+            [[ -n "${_have_lock}" ]] || _jobs_lock
+            awk -F, -v t="${PKQ_RUN_START_TIME}" '$6 != t' "${_jobs_file}" >"${_jobs_file}.tmp" &&
+                mv "${_jobs_file}.tmp" "${_jobs_file}"
+            _jobs_unlock
+            _recorded=""
+            echo "removed ${PKQ_RUN_START_TIME} from ${_jobs_file}" >&2
+            if [[ -n "${PKQ_RUN_START_TIME}" && -d "${local_dir_pre}/${PKQ_RUN_START_TIME}" ]]; then
+                rm -rf "${local_dir_pre:?}/${PKQ_RUN_START_TIME}"
+                echo "removed ${local_dir_pre}/${PKQ_RUN_START_TIME}" >&2
+            fi
         fi
         _signal_run_end
     }
@@ -642,13 +643,15 @@ if [[ "$1" == *"/local_${2}.sh" ]]; then
         mv "${_jobs_file}.tmp" "${_jobs_file}"
         _recorded=""
         _jobs_unlock
-    else
-        # no job was submitted: drop the line, or select_running_job.sh would wait on it forever
-        _unrecord_run
     fi
 
     echo "Remote job ID: $remote_job_id"
-    _signal_run_end
+    if [[ -z "${remote_job_id}" || "${PKQ_MODE}" != "remoteslurm" ]]; then
+        # no job was submitted: drop the line, or select_running_job.sh would wait on it forever
+        _unrecord_run
+    else
+        _signal_run_end
+    fi
     # select_running_job.sh is started by the nvim batch (init_nvim_mac.lua) once every run of the group has finished
 elif [[ "$1" == "remote"* ]]; then
     export PKQ_MODE=$1
@@ -703,6 +706,7 @@ EOF
         echo "596, PWD, ${PWD}"
         rsync -a ./ ${RUN_DIR_HOME}/project_remote_runs/${PKQ_RUN_START_TIME}/ # have to do this after packages are installed, because sometimes may need to install packages from dirs
         cd ${RUN_DIR_HOME}/project_remote_runs/${PKQ_RUN_START_TIME}
+        git init
         if [[ -z ${PKQ_SLURM_FILE} ]]; then
             PKQ_SLURM_FILE=
         fi
