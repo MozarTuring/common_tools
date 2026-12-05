@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026/Homebrew) (preloaded format=pdflatex 2026.3.4)  24 NOV 2026 15:55
+This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026/Homebrew) (preloaded format=pdflatex 2026.3.4)  5 DEC 2026 12:17
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -720,11 +720,41 @@ outerthemedefault.sty)))
 sty
 Package: fontenc 2025/07/18 v2.1d Standard LaTeX package
 )
+(/opt/homebrew/Cellar/texlive/20260301/share/texmf-dist/tex/latex/psnfss/times.
+sty
+Package: times 2020/03/25 PSNFSS-v9.3 (SPQR) 
+)
+(/opt/homebrew/Cellar/texlive/20260301/share/texmf-dist/tex/latex/inconsolata/i
+nconsolata.sty
+Package: inconsolata 2019/05/17 v1.12
+
+`inconsolata-zi4' v1.12, 2019/05/17 Text macros for Inconsolata (msharpe)
+(/opt/homebrew/Cellar/texlive/20260301/share/texmf-dist/tex/latex/base/textcomp
+.sty
+Package: textcomp 2024/04/24 v2.1b Standard LaTeX package
+)
+(/opt/homebrew/Cellar/texlive/20260301/share/texmf-dist/tex/latex/xkeyval/xkeyv
+al.sty
+Package: xkeyval 2025/11/04 v2.10 package option processing (HA)
+
+(/opt/homebrew/Cellar/texlive/20260301/share/texmf-dist/tex/generic/xkeyval/xke
+yval.tex
+(/opt/homebrew/Cellar/texlive/20260301/share/texmf-dist/tex/generic/xkeyval/xkv
+utils.tex
+\XKV@toks=\toks35
+\XKV@tempa@toks=\toks36
+\XKV@tempb@toks=\toks37
+)
+\XKV@depth=\count345
+File: xkeyval.tex 2014/12/03 v2.7a key=value parser (HA)
+))
+\zifour@ocount=\count346
+)
 (/opt/homebrew/Cellar/texlive/20260301/share/texmf-dist/tex/generic/babel/babel
 .sty
 Package: babel 2026/02/14 v26.3 The multilingual framework for LuaLaTeX, pdfLaT
 eX and XeLaTeX
-\babel@savecnt=\count345
+\babel@savecnt=\count347
 LaTeX Encoding Info:    Redeclaring text command \ij (encoding OT1) on input li
 ne 2078.
 LaTeX Encoding Info:    Redeclaring text command \IJ (encoding OT1) on input li
@@ -746,7 +776,7 @@ on input line 2111.
 bel.def)
 \bbl@readstream=\read3
 LaTeX Info: Redefining \textlatin on input line 3974.
-\bbl@dirlevel=\count346
+\bbl@dirlevel=\count348
 
 (/opt/homebrew/Cellar/texlive/20260301/share/texmf-dist/tex/generic/babel/local
 e/en/babel-english.tex)
@@ -762,7 +792,9 @@ Package babel Info: Hyphen rules for 'australian' set to \l@ukenglish
 (babel)             (\language22). Reported on input line 105.
 Package babel Info: Hyphen rules for 'newzealand' set to \l@ukenglish
 (babel)             (\language22). Reported on input line 108.
-)) (../tex/latex/liu/liuslides/beamerthemeLiU.sty
+))
+(/Users/jinma63/project/common_tools/liutheme_1_1/tex/latex/liu/liuslides/beame
+rthemeLiU.sty
 (/opt/homebrew/Cellar/texlive/20260301/share/texmf-dist/tex/latex/etex-pkg/etex
 .sty
 Package: etex 2016/08/01 v2.7 eTeX basic definition package (PEB,DPC)
@@ -778,14 +810,14 @@ Package etex Warning: Extended allocation already in use.
 (/opt/homebrew/Cellar/texlive/20260301/share/texmf-dist/tex/latex/tools/multico
 l.sty
 Package: multicol 2025/10/21 v2.0b multicolumn formatting (FMi)
-\c@tracingmulticols=\count347
+\c@tracingmulticols=\count349
 \mult@box=\box76
 \multicol@leftmargin=\dimen294
-\c@unbalance=\count348
-\c@collectmore=\count349
-\doublecol@number=\count350
-\multicoltolerance=\count351
-\multicolpretolerance=\count352
+\c@unbalance=\count350
+\c@collectmore=\count351
+\doublecol@number=\count352
+\multicoltolerance=\count353
+\multicolpretolerance=\count354
 \full@width=\dimen295
 \page@free=\dimen296
 \premulticols=\dimen297
@@ -836,18 +868,21 @@ Package: multicol 2025/10/21 v2.0b multicolumn formatting (FMi)
 \@tempa=\box117
 \@tempa=\box118
 \@tempa=\box119
-\c@minrows=\count353
-\c@columnbadness=\count354
-\c@finalcolumnbadness=\count355
+\c@minrows=\count355
+\c@columnbadness=\count356
+\c@finalcolumnbadness=\count357
 \last@try=\dimen300
 \multicolovershoot=\dimen301
 \multicolundershoot=\dimen302
 \mult@nat@firstbox=\box120
 \colbreak@box=\box121
-\mc@col@check@num=\count356
-\g__mc_curr_col_int=\count357
-) (../tex/latex/liu/liuslides/beamerinnerthemeLiU.sty)
-(../tex/latex/liu/liuslides/beamerouterthemeLiU.sty
+\mc@col@check@num=\count358
+\g__mc_curr_col_int=\count359
+)
+(/Users/jinma63/project/common_tools/liutheme_1_1/tex/latex/liu/liuslides/beame
+rinnerthemeLiU.sty)
+(/Users/jinma63/project/common_tools/liutheme_1_1/tex/latex/liu/liuslides/beame
+routerthemeLiU.sty
 \LiU@headline@height=\dimen303
 \LiU@headline@leftmargin=\dimen304
 \LiU@headline@rightmargin=\dimen305
@@ -869,7 +904,8 @@ Package: multicol 2025/10/21 v2.0b multicolumn formatting (FMi)
 \LiU@footline@rightmargin=\dimen321
 \LiU@footline@rulelength=\dimen322
 )
-(../tex/latex/liu/liuslides/beamercolorthemeLiU.sty
+(/Users/jinma63/project/common_tools/liutheme_1_1/tex/latex/liu/liuslides/beame
+rcolorthemeLiU.sty
 \LiU@logo@large@height=\dimen323
 \LiU@logo@small@height=\dimen324
 \LiU@logo@large@width=\dimen325
@@ -878,8 +914,46 @@ Package: multicol 2025/10/21 v2.0b multicolumn formatting (FMi)
 \LiU@image@small@height=\dimen328
 \LiU@image@large@width=\dimen329
 \LiU@image@small@width=\dimen330
+
+
+Package pgf Warning: File "LiU_primary_white" not found when defining image "la
+rge_logo_white". Tried all extensions in ".pdf:.jpg:.jpeg:.png:" on input line 
+553.
+
+
+Package pgf Warning: Missing width for image "large_logo_white" ("LiU_primary_w
+hite") in draft mode. Using 1cm instead on input line 553.
+
+
+Package pgf Warning: File "LiU_primary_black" not found when defining image "la
+rge_logo_black". Tried all extensions in ".pdf:.jpg:.jpeg:.png:" on input line 
+554.
+
+
+Package pgf Warning: Missing width for image "large_logo_black" ("LiU_primary_b
+lack") in draft mode. Using 1cm instead on input line 554.
+
+
+Package pgf Warning: File "LiU_primary_white" not found when defining image "sm
+all_logo_white". Tried all extensions in ".pdf:.jpg:.jpeg:.png:" on input line 
+556.
+
+
+Package pgf Warning: Missing width for image "small_logo_white" ("LiU_primary_w
+hite") in draft mode. Using 1cm instead on input line 556.
+
+
+Package pgf Warning: File "LiU_primary_black" not found when defining image "sm
+all_logo_black". Tried all extensions in ".pdf:.jpg:.jpeg:.png:" on input line 
+557.
+
+
+Package pgf Warning: Missing width for image "small_logo_black" ("LiU_primary_b
+lack") in draft mode. Using 1cm instead on input line 557.
+
 )
-(../tex/latex/liu/liuslides/beamerfontthemeLiU.sty
+(/Users/jinma63/project/common_tools/liutheme_1_1/tex/latex/liu/liuslides/beame
+rfontthemeLiU.sty
 (/opt/homebrew/Cellar/texlive/20260301/share/texmf-dist/tex/latex/beamer/beamer
 fontthemeprofessionalfonts.sty)
 (/opt/homebrew/Cellar/texlive/20260301/share/texmf-dist/tex/latex/beamer/beamer
@@ -896,31 +970,38 @@ fontthemeserif.sty))
 \LiU@endpage@separation=\dimen340
 \LiU@outlineposition=\dimen341
 )
+LaTeX Font Info:    Trying to load font information for T1+ptm on input line 73
+.
+
+(/opt/homebrew/Cellar/texlive/20260301/share/texmf-dist/tex/latex/psnfss/t1ptm.
+fd
+File: t1ptm.fd 2001/06/04 font definitions for T1/ptm.
+)
 (/opt/homebrew/Cellar/texlive/20260301/share/texmf-dist/tex/latex/l3backend/l3b
 ackend-pdftex.def
 File: l3backend-pdftex.def 2025-10-09 L3 backend support: PDF output (pdfTeX)
-\l__color_backend_stack_int=\count358
+\l__color_backend_stack_int=\count360
 ) (latex_compilation/liuslides.aux)
 \openout1 = `liuslides.aux'.
 
-LaTeX Font Info:    Checking defaults for OML/cmm/m/it on input line 58.
-LaTeX Font Info:    ... okay on input line 58.
-LaTeX Font Info:    Checking defaults for OMS/cmsy/m/n on input line 58.
-LaTeX Font Info:    ... okay on input line 58.
-LaTeX Font Info:    Checking defaults for OT1/cmr/m/n on input line 58.
-LaTeX Font Info:    ... okay on input line 58.
-LaTeX Font Info:    Checking defaults for T1/cmr/m/n on input line 58.
-LaTeX Font Info:    ... okay on input line 58.
-LaTeX Font Info:    Checking defaults for TS1/cmr/m/n on input line 58.
-LaTeX Font Info:    ... okay on input line 58.
-LaTeX Font Info:    Checking defaults for OMX/cmex/m/n on input line 58.
-LaTeX Font Info:    ... okay on input line 58.
-LaTeX Font Info:    Checking defaults for U/cmr/m/n on input line 58.
-LaTeX Font Info:    ... okay on input line 58.
-LaTeX Font Info:    Checking defaults for PD1/pdf/m/n on input line 58.
-LaTeX Font Info:    ... okay on input line 58.
-LaTeX Font Info:    Checking defaults for PU/pdf/m/n on input line 58.
-LaTeX Font Info:    ... okay on input line 58.
+LaTeX Font Info:    Checking defaults for OML/cmm/m/it on input line 73.
+LaTeX Font Info:    ... okay on input line 73.
+LaTeX Font Info:    Checking defaults for OMS/cmsy/m/n on input line 73.
+LaTeX Font Info:    ... okay on input line 73.
+LaTeX Font Info:    Checking defaults for OT1/cmr/m/n on input line 73.
+LaTeX Font Info:    ... okay on input line 73.
+LaTeX Font Info:    Checking defaults for T1/cmr/m/n on input line 73.
+LaTeX Font Info:    ... okay on input line 73.
+LaTeX Font Info:    Checking defaults for TS1/cmr/m/n on input line 73.
+LaTeX Font Info:    ... okay on input line 73.
+LaTeX Font Info:    Checking defaults for OMX/cmex/m/n on input line 73.
+LaTeX Font Info:    ... okay on input line 73.
+LaTeX Font Info:    Checking defaults for U/cmr/m/n on input line 73.
+LaTeX Font Info:    ... okay on input line 73.
+LaTeX Font Info:    Checking defaults for PD1/pdf/m/n on input line 73.
+LaTeX Font Info:    ... okay on input line 73.
+LaTeX Font Info:    Checking defaults for PU/pdf/m/n on input line 73.
+LaTeX Font Info:    ... okay on input line 73.
 
 *geometry* driver: auto-detecting
 *geometry* detected driver: pdftex
@@ -960,17 +1041,17 @@ LaTeX Font Info:    ... okay on input line 58.
 (/opt/homebrew/Cellar/texlive/20260301/share/texmf-dist/tex/context/base/mkii/s
 upp-pdf.mkii
 [Loading MPS to PDF converter (version 2006.09.02).]
-\scratchcounter=\count359
+\scratchcounter=\count361
 \scratchdimen=\dimen342
 \scratchbox=\box122
-\nofMPsegments=\count360
-\nofMParguments=\count361
-\everyMPshowfont=\toks35
-\MPscratchCnt=\count362
+\nofMPsegments=\count362
+\nofMParguments=\count363
+\everyMPshowfont=\toks38
+\MPscratchCnt=\count364
 \MPscratchDim=\dimen343
-\MPnumerator=\count363
-\makeMPintoPDFobject=\count364
-\everyMPtoPDFconversion=\toks36
+\MPnumerator=\count365
+\makeMPintoPDFobject=\count366
+\everyMPtoPDFconversion=\toks39
 )
 (/opt/homebrew/Cellar/texlive/20260301/share/texmf-dist/tex/latex/epstopdf-pkg/
 epstopdf-base.sty
@@ -983,7 +1064,7 @@ pstopdf-sys.cfg
 File: epstopdf-sys.cfg 2010/07/13 v1.3 Configuration of (r)epstopdf for TeX Liv
 e
 ))
-Package hyperref Info: Link coloring OFF on input line 58.
+Package hyperref Info: Link coloring OFF on input line 73.
  (latex_compilation/liuslides.out)
 (latex_compilation/liuslides.out)
 \@outlinefile=\write5
@@ -1013,15 +1094,27 @@ Dictionary: translator-numbers-dictionary, Language: English
 (/opt/homebrew/Cellar/texlive/20260301/share/texmf-dist/tex/latex/translator/tr
 anslator-theorem-dictionary-English.dict
 Dictionary: translator-theorem-dictionary, Language: English 
+)
+(/opt/homebrew/Cellar/texlive/20260301/share/texmf-dist/tex/latex/upquote/upquo
+te.sty
+Package: upquote 2012/04/19 v1.3 upright-quote and grave-accent glyphs in verba
+tim
 ) (latex_compilation/liuslides.nav)
-LaTeX Font Info:    Trying to load font information for U+msa on input line 60.
+LaTeX Font Info:    Trying to load font information for T1+phv on input line 73
+.
+
+(/opt/homebrew/Cellar/texlive/20260301/share/texmf-dist/tex/latex/psnfss/t1phv.
+fd
+File: t1phv.fd 2020/03/25 scalable font definitions for T1/phv.
+)
+LaTeX Font Info:    Trying to load font information for U+msa on input line 75.
 
 
 (/opt/homebrew/Cellar/texlive/20260301/share/texmf-dist/tex/latex/amsfonts/umsa
 .fd
 File: umsa.fd 2013/01/14 v3.01 AMS symbols A
 )
-LaTeX Font Info:    Trying to load font information for U+msb on input line 60.
+LaTeX Font Info:    Trying to load font information for U+msb on input line 75.
 
 
 (/opt/homebrew/Cellar/texlive/20260301/share/texmf-dist/tex/latex/amsfonts/umsb
@@ -1031,12 +1124,14 @@ File: umsb.fd 2013/01/14 v3.01 AMS symbols B
 
 {/opt/homebrew/Cellar/texlive/20260301/share/texmf-dist/fonts/map/pdftex/updmap
 /pdftex.map}{/opt/homebrew/Cellar/texlive/20260301/share/texmf-dist/fonts/enc/d
-vips/cm-super/cm-super-t1.enc} <../tex/generic/images/logo/liu_eng/LiU_primary_
-white.pdf>] (latex_compilation/liuslides.toc) [2
+vips/base/8r.enc} </Users/jinma63/project/common_tools/liutheme_1_1/tex/generic
+/images/logo/liu_eng/LiU_primary_white.pdf>]
+(latex_compilation/liuslides.toc) [2
 
 ] [3
 
- <../tex/generic/images/logo/liu_eng/LiU_primary_black.pdf>]
+ </Users/jinma63/project/common_tools/liutheme_1_1/tex/generic/images/logo/liu_
+eng/LiU_primary_black.pdf>]
 \tf@nav=\write6
 \openout6 = `liuslides.nav'.
 
@@ -1049,7 +1144,8 @@ white.pdf>] (latex_compilation/liuslides.toc) [2
  [4
 
 
-] (latex_compilation/liuslides.aux)
+]
+(latex_compilation/liuslides.aux)
  ***********
 LaTeX2e <2025-11-01>
 L3 programming layer <2026-01-19>
@@ -1058,27 +1154,20 @@ Package rerunfilecheck Info: File `liuslides.out' has not changed.
 (rerunfilecheck)             Checksum: 4192501F2BEE9CE9C2C78ABA8F6A55FA;259.
  ) 
 Here is how much of TeX's memory you used:
- 22711 strings out of 467525
- 451422 string characters out of 5408440
- 832181 words of memory out of 5000000
- 51135 multiletter control sequences out of 15000+600000
- 645151 words of font info for 89 fonts, out of 8000000 for 9000
+ 23176 strings out of 467525
+ 461959 string characters out of 5408440
+ 838521 words of memory out of 5000000
+ 51565 multiletter control sequences out of 15000+600000
+ 664476 words of font info for 98 fonts, out of 8000000 for 9000
  1141 hyphenation exceptions out of 8191
- 128i,14n,123p,384b,724s stack positions out of 10000i,1000n,20000p,200000b,200000s
-</opt/homebrew/Cellar/texlive/20260301/share/texmf-dist/fonts/type1/public/cm
--super/sfrm1095.pfb></opt/homebrew/Cellar/texlive/20260301/share/texmf-dist/fon
-ts/type1/public/cm-super/sfss0600.pfb></opt/homebrew/Cellar/texlive/20260301/sh
-are/texmf-dist/fonts/type1/public/cm-super/sfss0900.pfb></opt/homebrew/Cellar/t
-exlive/20260301/share/texmf-dist/fonts/type1/public/cm-super/sfss1000.pfb></opt
-/homebrew/Cellar/texlive/20260301/share/texmf-dist/fonts/type1/public/cm-super/
-sfss1095.pfb></opt/homebrew/Cellar/texlive/20260301/share/texmf-dist/fonts/type
-1/public/cm-super/sfss1200.pfb></opt/homebrew/Cellar/texlive/20260301/share/tex
-mf-dist/fonts/type1/public/cm-super/sfss1440.pfb></opt/homebrew/Cellar/texlive/
-20260301/share/texmf-dist/fonts/type1/public/cm-super/sfss2074.pfb>
-Output written on latex_compilation/liuslides.pdf (4 pages, 74973 bytes).
+ 128i,14n,123p,384b,794s stack positions out of 10000i,1000n,20000p,200000b,200000s
+</opt/homebrew/Cellar/texlive/20260301/share/texmf-dist/fonts/type1/urw/helve
+tic/uhvr8a.pfb></opt/homebrew/Cellar/texlive/20260301/share/texmf-dist/fonts/ty
+pe1/urw/times/utmr8a.pfb>
+Output written on latex_compilation/liuslides.pdf (4 pages, 23370 bytes).
 PDF statistics:
- 106 PDF objects out of 1000 (max. 8388607)
- 70 compressed objects within 1 object stream
+ 76 PDF objects out of 1000 (max. 8388607)
+ 52 compressed objects within 1 object stream
  11 named destinations out of 1000 (max. 500000)
  79 words of extra memory for PDF output out of 10000 (max. 10000000)
 

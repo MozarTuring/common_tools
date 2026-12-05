@@ -6,10 +6,27 @@
 %% With LiU font, LuaLaTeX needs to be used and Korolev LiU and Georgi need to be installed
 %% With calibri font, LuaLaTeX needs to be used and Calibri need to be installed
  
-\documentclass[noamsthm, english]{beamer}
+\documentclass[8pt, noamsthm, english]{beamer}
 
 \usepackage[T1]{fontenc}
+\usepackage{times}
+\usepackage{inconsolata}
 \usepackage{babel}
+
+% beamer's smallest size option is 8pt; rescale its sizes by 0.75 for a 6pt base
+\makeatletter
+\renewcommand\normalsize{\@setfontsize\normalsize{6}{7.2}}
+\renewcommand\small{\@setfontsize\small{5.5}{6.6}}
+\renewcommand\footnotesize{\@setfontsize\footnotesize{5}{6}}
+\renewcommand\scriptsize{\@setfontsize\scriptsize{4.5}{5.4}}
+\renewcommand\tiny{\@setfontsize\tiny{4}{4.8}}
+\renewcommand\large{\@setfontsize\large{7.5}{9}}
+\renewcommand\Large{\@setfontsize\Large{8.25}{9.75}}
+\renewcommand\LARGE{\@setfontsize\LARGE{9}{10.5}}
+\renewcommand\huge{\@setfontsize\huge{10.5}{13.5}}
+\renewcommand\Huge{\@setfontsize\Huge{12.75}{16.5}}
+\normalsize
+\makeatother
 
 \newcommand{\liuthemedir}{/Users/jinma63/project/common_tools/liutheme_1_1/tex}
 \makeatletter
