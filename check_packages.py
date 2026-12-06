@@ -5,6 +5,8 @@ Usage: python3 check_packages.py <common.sh> <packages.txt>
 Exits 0 when every package installed by common.sh is in packages.txt and satisfies its version spec
 (==, !=, >=, <=, >, <); otherwise prints each mismatch and exits 1. A `pip install -e <path>` counts as
 installed when ${PWD}/<path> is an editable project location in packages.txt; each such path is printed.
+`pip install -r <file>` checks each requirement of <file> (following its own -r lines); a missing <file> and
+requirements with an environment marker (`; python_version > '3.11'`) are skipped, with a printed note.
 Only the two text files are read: nothing is looked up in the python environment this script runs in.
 Run it from the directory common.sh runs in (the run directory).
 """
@@ -64,12 +66,34 @@ def read_requirements(path):
                 if t in ("-e", "--editable"):
                     editable = True
                     continue
+                if t in ("-r", "--requirement"):
+                    req_file = next(toks, None)
+                    if req_file:
+                        yield from read_req_file(os.path.expanduser(req_file))
+                    continue
                 if t.startswith("-"):
                     if t in TAKES_VALUE:
                         next(toks, None)
                     continue
                 yield t, editable
                 editable = False
+
+
+def read_req_file(path):
+    # yields (requirement, False) for the lines of a requirements file, following its -r lines
+    if not os.path.isfile(path):
+        # a file that common.sh generates at run time is missing until common.sh has run in this directory
+        print(f"packages check: -r {path} not found, skipped")
+        return
+    with open(path) as f:
+        for line in f:
+            code = re.split(r"(?:^|\s)#", line, maxsplit=1)[0].strip()
+            if code.startswith(("-r ", "--requirement ")):
+                yield from read_req_file(os.path.join(os.path.dirname(path), code.split(None, 1)[1]))
+            elif ";" in code:
+                print(f"packages check: {code} has an environment marker, skipped")
+            elif code and not code.startswith("-"):
+                yield code, False
 
 
 def main(common_sh, packages_txt):

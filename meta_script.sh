@@ -388,6 +388,9 @@ if [[ "$1" == *"/local_${2}.sh" ]]; then
     _project_dir=$(cd "$(dirname "$1")"/../../../ && pwd)
 
     echo "project_dir, ${_project_dir}"
+    if [[ -f "${_project_dir}/pkq_configs/common.sh" ]]; then
+        python3 "$(dirname "${BASH_SOURCE[0]}")/dedup_pip.py" "${_project_dir}/pkq_configs/common.sh" --in_place || echo "WARNING: dedup_pip.py failed on ${_project_dir}/pkq_configs/common.sh"
+    fi
     _project_name=$(basename "$_project_dir")
     echo "_project_name, $_project_name"
     local_dir_pre="$HOME/project/zzzpkqoutput/${_project_name}"
