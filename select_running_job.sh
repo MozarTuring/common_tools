@@ -115,7 +115,7 @@ _cleanup_rest() {
         [[ "${_t}" =~ ${_ts_re} && "${_t}" != "${PKQ_RUN_START_TIME}" ]] || continue
         [[ -d "${_out_dir}/${_t}" ]] || continue
         echo "remove ${_out_dir}/${_t}"
-        rm -rf "${_out_dir:?}/${_t}"
+        mv "${_out_dir:?}/${_t}" "${_out_dir:?}/${_t}_failed"
     done
 }
 
