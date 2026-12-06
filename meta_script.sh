@@ -431,8 +431,7 @@ if [[ "$1" == *"/local_${2}.sh" ]]; then
             _recorded=""
             echo "removed ${PKQ_RUN_START_TIME} from ${_jobs_file}" >&2
             if [[ -n "${PKQ_RUN_START_TIME}" && -d "${local_dir_pre}/${PKQ_RUN_START_TIME}" ]]; then
-                rm -rf "${local_dir_pre:?}/${PKQ_RUN_START_TIME}"
-                echo "removed ${local_dir_pre}/${PKQ_RUN_START_TIME}" >&2
+                mv "${local_dir_pre:?}/${PKQ_RUN_START_TIME}" "${local_dir_pre:?}/${PKQ_RUN_START_TIME}_failed"
             fi
         fi
         _signal_run_end
