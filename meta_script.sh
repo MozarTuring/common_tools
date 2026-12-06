@@ -342,12 +342,13 @@ EOF
     _pkgs_txt=${PKQ_CONDAENV}/pkq_packages.txt
     if [[ ! -f ${_pkgs_txt} ]]; then
         echo "no ${_pkgs_txt} yet, PKQ_INTERACTIVE=1"
-    elif _pkgs_mismatch=$(python3 "$(dirname "${BASH_SOURCE[0]}")/check_packages.py" pkq_configs/common.sh "${_pkgs_txt}" 2>&1); then
+    elif _pkgs_check=$(python3 "$(dirname "${BASH_SOURCE[0]}")/check_packages.py" pkq_configs/common.sh "${_pkgs_txt}" 2>&1); then
+        [[ -n ${_pkgs_check} ]] && echo "${_pkgs_check}" | sed 's/^/    /'
         echo "all packages of common.sh found in packages.txt, PKQ_INTERACTIVE=0"
         PKQ_INTERACTIVE=0
     else
         echo "packages of common.sh not all in packages.txt, PKQ_INTERACTIVE=1; mismatches:"
-        echo "${_pkgs_mismatch}" | sed 's/^/    /'
+        echo "${_pkgs_check}" | sed 's/^/    /'
     fi
 
     if [[ ${PKQ_INTERACTIVE} == 1 ]]; then

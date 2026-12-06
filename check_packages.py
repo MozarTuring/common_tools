@@ -3,10 +3,13 @@
 Usage: python3 check_packages.py <common.sh> <packages.txt>
 
 Exits 0 when every package installed by common.sh is in packages.txt and satisfies its version spec
-(==, !=, >=, <=, >, <); otherwise prints each mismatch and exits 1. Only the two text files are read:
-nothing is looked up in the python environment this script runs in.
+(==, !=, >=, <=, >, <); otherwise prints each mismatch and exits 1. A `pip install -e <path>` counts as
+installed when ${PWD}/<path> is an editable project location in packages.txt; each such path is printed.
+Only the two text files are read: nothing is looked up in the python environment this script runs in.
+Run it from the directory common.sh runs in (the run directory).
 """
 
+import os
 import re
 import shlex
 import sys
@@ -36,36 +39,50 @@ def satisfies(have, op, want):
 
 
 def read_installed(path):
-    # pip list: "Package  Version" header, a dashes line, then "<name> <version> [location]"
-    installed = {}
+    # pip list: "Package  Version" header, a dashes line, then "<name> <version> [editable project location]"
+    installed, editable_locs = {}, set()
     with open(path) as f:
         for line in f:
             parts = line.split()
             if len(parts) >= 2 and parts[0] != "Package" and not parts[0].startswith("-"):
                 installed[norm(parts[0])] = parts[1]
-    return installed
+                if len(parts) >= 3:
+                    editable_locs.add(os.path.normpath(parts[2]))
+    return installed, editable_locs
 
 
 def read_requirements(path):
-    # yields the package tokens of every `pip install` line, options and their values dropped
+    # yields (token, editable) for the package tokens of every `pip install` line, options and their values dropped
     with open(path) as f:
         for line in f:
             m = re.match(r"\s*pip3?\s+install\s+(.*)", line.split("#", 1)[0])
             if not m:
                 continue
             toks = iter(shlex.split(m.group(1)))
+            editable = False
             for t in toks:
+                if t in ("-e", "--editable"):
+                    editable = True
+                    continue
                 if t.startswith("-"):
                     if t in TAKES_VALUE:
                         next(toks, None)
                     continue
-                yield t
+                yield t, editable
+                editable = False
 
 
 def main(common_sh, packages_txt):
-    installed = read_installed(packages_txt)
+    installed, editable_locs = read_installed(packages_txt)
     bad = []
-    for req in read_requirements(common_sh):
+    for req, editable in read_requirements(common_sh):
+        if editable:
+            merged = os.path.normpath(os.path.join(os.getcwd(), os.path.expanduser(req)))
+            found = merged in editable_locs
+            print(f"packages check: -e {req} -> {merged} ({'installed' if found else 'not installed'})")
+            if not found:
+                bad.append(f"editable {merged} not in packages.txt")
+            continue
         m = REQ_RE.fullmatch(req)
         if not m:
             bad.append(f"cannot check {req}")
