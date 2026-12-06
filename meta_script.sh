@@ -182,9 +182,6 @@ EOF
             # # Show detailed QOS info for a specific QOS (replace <qos_name> with yours)
             # sacctmgr show qos normal format=Name,MaxWall,MaxSubmit,MaxTRES,MaxTRESPerUser
             PKQ_SLURM_NODES=""
-            if [[ -z ${PKQ_RUN_COMMAND} ]]; then
-                PKQ_GPU_NUM=1
-            fi
             if [[ ${PKQ_SERVER_NAME} == "berzeliusampere" ]]; then
                 # PKQ_SLURM_NODES="--nodelist=node[061-064,065,066-093]" # uncomment for big gpus
                 cat >pkq_configs/remote/remote_tmps/${PKQ_SERVER_NAME}/remote2.sh <<'EOF'
@@ -697,14 +694,13 @@ EOF
     _remote_setup
     if [[ "${PKQ_MODE}" == "remoteslurm" ]]; then
 
-        if [[ ${PKQ_NOTEBOOK} == 1 ]]; then
-            PKQ_RUN_COMMAND="jupyter lab --MappingKernelManager.cull_idle_timeout=3600 --MappingKernelManager.cull_interval=360 --MappingKernelManager.cull_connected=True --ip=0.0.0.0 --port=18889 --no-browser --allow-root --NotebookApp.token=''"
-            PKQ_SLURM_RUN_ARGS=""
-        fi
         mkdir -p ${RUN_DIR_HOME}/project_remote_runs/${PKQ_RUN_START_TIME}
         echo "596, PWD, ${PWD}"
         rsync -a ./ ${RUN_DIR_HOME}/project_remote_runs/${PKQ_RUN_START_TIME}/ # have to do this after packages are installed, because sometimes may need to install packages from dirs
         cd ${RUN_DIR_HOME}/project_remote_runs/${PKQ_RUN_START_TIME}
+        if [[ ${PKQ_NOTEBOOK} == 1 ]]; then
+            PKQ_RUN_COMMAND="jupyter lab --MappingKernelManager.cull_idle_timeout=3600 --MappingKernelManager.cull_interval=360 --MappingKernelManager.cull_connected=True --ip=0.0.0.0 --port=18889 --no-browser --allow-root --NotebookApp.token=''"
+        fi
         git init
         if [[ -z ${PKQ_SLURM_FILE} ]]; then
             PKQ_SLURM_FILE=
