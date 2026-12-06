@@ -11,12 +11,48 @@ export LD_LIBRARY_PATH=${_nv_libs:+${_nv_libs}:}${LD_LIBRARY_PATH:-}
 echo "LD_LIBRARY_PATH, ${LD_LIBRARY_PATH}"
 echo "PWD, ${PWD}"
 echo "PKQ_RUN_COMMAND, ${PKQ_RUN_COMMAND}"
+_pkq_shrink_batch() {
+    local -a w
+    read -ra w <<< "${PKQ_RUN_COMMAND}"
+    local i bs_i= ga_i= bs ga p
+    for i in "${!w[@]}"; do
+        case ${w[i]%%=*} in
+            --batch_size|--train_batch_size|--per_device_train_batch_size) bs_i=$i ;;
+            --gradient_accumulation_steps) ga_i=$i ;;
+        esac
+    done
+    [[ -n $bs_i && -n $ga_i ]] || { echo "OOM retry: no batch size / gradient_accumulation_steps flag in PKQ_RUN_COMMAND."; return 1; }
+    [[ ${w[bs_i]} == *=* ]] && bs=${w[bs_i]#*=} || bs=${w[bs_i+1]}
+    [[ ${w[ga_i]} == *=* ]] && ga=${w[ga_i]#*=} || ga=${w[ga_i+1]}
+    [[ $bs =~ ^[0-9]+$ && $ga =~ ^[0-9]+$ ]] || { echo "OOM retry: non-integer batch size ($bs) or gradient_accumulation_steps ($ga)."; return 1; }
+    (( bs > 1 )) || { echo "OOM retry: batch size is already 1."; return 1; }
+    # divide by the smallest prime factor so bs * ga stays exactly the same
+    p=$bs
+    for (( i = 2; i * i <= bs; i++ )); do
+        (( bs % i == 0 )) && { p=$i; break; }
+    done
+    echo "OOM retry: batch size ${bs} -> $((bs / p)), gradient_accumulation_steps ${ga} -> $((ga * p))."
+    bs=$((bs / p)); ga=$((ga * p))
+    [[ ${w[bs_i]} == *=* ]] && w[bs_i]=${w[bs_i]%%=*}=$bs || w[bs_i+1]=$bs
+    [[ ${w[ga_i]} == *=* ]] && w[ga_i]=${w[ga_i]%%=*}=$ga || w[ga_i+1]=$ga
+    PKQ_RUN_COMMAND="${w[*]}"
+}
+
 if [[ -z ${PKQ_RUN_COMMAND} ]]; then
     exit_code=0
 else
-    srun --ntasks=1 ${PKQ_RUN_COMMAND} &
-    wait $!
-    exit_code=$?
+    _pkq_job_out=$(scontrol show job "${SLURM_JOB_ID}" -o 2>/dev/null | grep -o 'StdOut=[^ ]*' | cut -d= -f2-)
+    while true; do
+        # byte offset of the job .out before this attempt, so only this attempt's output is checked for OOM
+        _pkq_out_offset=$(stat -c %s "${_pkq_job_out}" 2>/dev/null || echo 0)
+        srun --ntasks=1 ${PKQ_RUN_COMMAND} &
+        wait $!
+        exit_code=$?
+        [[ $exit_code -ne 0 && -r ${_pkq_job_out} ]] || break
+        tail -c +$((_pkq_out_offset + 1)) "${_pkq_job_out}" | grep -qE 'CUDA out of memory|OutOfMemoryError|CUBLAS_STATUS_ALLOC_FAILED' || break
+        _pkq_shrink_batch || break
+        echo "PKQ_RUN_COMMAND, ${PKQ_RUN_COMMAND}"
+    done
 fi
 remote_dir=${PWD}
 echo "slurm remote dir, ${remote_dir}"
