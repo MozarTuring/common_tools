@@ -519,7 +519,7 @@ if [[ "$1" == *"/local_${2}.sh" ]]; then
         echo "remote dir: ${_remote_dir}"
         (
             cd "$HOME/project/${repo_path}"
-            rsync -rlt --no-links --delete --exclude-from="$HOME/project/common_tools/rsync_exclude.txt" ./ "$PKQ_SERVER_NAME":${_remote_dir}/
+            rsync -rlt --no-links --exclude-from="$HOME/project/common_tools/rsync_exclude.txt" ./ "$PKQ_SERVER_NAME":${_remote_dir}/
             _tmppath="/Users/jinma63/Desktop/baidu/project_nogit/${repo_path}/useful_on_remote"
             mkdir -p ${_tmppath}
             if [[ ! -L "./pkq_configs/docs" ]]; then
