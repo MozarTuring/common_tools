@@ -55,7 +55,7 @@ def read_requirements(path):
     # yields (token, editable) for the package tokens of every `pip install` line, options and their values dropped
     with open(path) as f:
         for line in f:
-            m = re.match(r"\s*pip3?\s+install\s+(.*)", line.split("#", 1)[0])
+            m = re.search(r"(?:^|\s)pip3?\s+install\s+(.*)", line.split("#", 1)[0])
             if not m:
                 continue
             toks = iter(shlex.split(m.group(1)))
