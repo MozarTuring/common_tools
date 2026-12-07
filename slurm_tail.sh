@@ -60,17 +60,24 @@ echo "slurm remote dir, ${remote_dir}"
 if [ $exit_code -eq 0 ]; then
     echo "Command succeeded."
     _pkq_backup="${RUN_DIR_HOME}/project_remote_pkq/remote_data/${RUN_PROJ_NAME}/backup/${PKQ_RUN_START_TIME}"
-    _pkq_list="pkq_configs/logs_${PKQ_RUN_START_TIME}/backup_files.txt"
-    _pkq_a=${PKQ_COMMIT_ID:-HEAD}
-    _pkq_b=$(git rev-parse -q --verify "${_pkq_a}~1" || git hash-object -t tree /dev/null)
-    _pkq_a_time=$(git log -1 --format=%ct "${_pkq_a}")
-    # --diff-filter=d: a deleted file in the list would make rsync exit non-zero and skip the success flag
-    {
-        git -c core.quotePath=false diff --name-only --diff-filter=d "${_pkq_b}"
-        git -c core.quotePath=false ls-files --others -z | xargs -0 -r stat -c '%Y %n' | awk -v t="${_pkq_a_time}" '$1 > t { sub(/^[0-9]+ /, ""); print }'
-    } | sort -u >"${_pkq_list}"
-    echo "backup: $(wc -l <"${_pkq_list}") files changed since ${_pkq_b}, listed in ${_pkq_list}"
-    mkdir -p "${_pkq_backup}" && rsync -a --files-from="${_pkq_list}" ./ "${_pkq_backup}/" 2>&1 && touch ./pkq_run_succeed.flag
+    # _pkq_list="pkq_configs/logs_${PKQ_RUN_START_TIME}/backup_files.txt"
+    # _pkq_a=${PKQ_COMMIT_ID:-HEAD}
+    # _pkq_b=$(git rev-parse -q --verify "${_pkq_a}~1" || git hash-object -t tree /dev/null)
+    # _pkq_a_time=$(git log -1 --format=%ct "${_pkq_a}")
+    # # --diff-filter=d: a deleted file in the list would make rsync exit non-zero and skip the success flag
+    # {
+    #     git -c core.quotePath=false diff --name-only --diff-filter=d "${_pkq_b}"
+    #     git -c core.quotePath=false ls-files --others -z | xargs -0 -r stat -c '%Y %n' | awk -v t="${_pkq_a_time}" '$1 > t { sub(/^[0-9]+ /, ""); print }'
+    # } | sort -u >"${_pkq_list}"
+    # echo "backup: $(wc -l <"${_pkq_list}") files changed since ${_pkq_b}, listed in ${_pkq_list}"
+    # mkdir -p "${_pkq_backup}" && rsync -a --files-from="${_pkq_list}" ./ "${_pkq_backup}/" 2>&1 && touch ./pkq_run_succeed.flag
+    _pkq_excl=(--exclude='.*')
+    # "-e ." installs the repo itself, which is what gets backed up, so it is not excluded
+    while IFS= read -r _pkq_p; do
+        _pkq_excl+=(--exclude="/${_pkq_p}/")
+    done < <(awk '{ sub(/#.*/, "") } /pip install/ { for (i = 1; i < NF; i++) if ($i == "-e" || $i == "--editable") { p = $(i + 1); sub(/\[.*/, "", p); sub(/^\.\//, "", p); sub(/\/+$/, "", p); if (p != "" && p != "." && p !~ /:\/\//) print p } }' pkq_configs/common.sh 2>/dev/null)
+    echo "backup excludes: ${_pkq_excl[*]}"
+    mkdir -p "${_pkq_backup}" && rsync -a "${_pkq_excl[@]}" ./ "${_pkq_backup}/" 2>&1 && touch ./pkq_run_succeed.flag
 
 else
     echo "Command failed with exit code $exit_code."

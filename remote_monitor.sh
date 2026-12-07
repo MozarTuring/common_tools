@@ -223,7 +223,9 @@ while true; do
         _retry_ssh "$host" ssh -q -o ConnectTimeout=10 -o BatchMode=yes "$host" "[[ -f \"${remote_dir}/pkq_run_succeed.flag\" ]]" && file_exists=true || file_exists=false
         if [[ ${file_exists} == true ]]; then
             mkdir -p "$local_dir/../backup/${PKQ_RUN_START_TIME}"
-            _retry_ssh "$host" rsync -a --timeout=60 --remove-source-files -e 'ssh -o ConnectTimeout=10 -o BatchMode=yes' "$host":"${remote_dir}/" "$local_dir/../backup/${PKQ_RUN_START_TIME}/" && echo "backup done"
+            _retry_ssh "$host" ssh -q -o ConnectTimeout=10 -o BatchMode=yes "$host" "rm -rf '${remote_dir}'" && echo "removed ${host}:${remote_dir}"
+            _remote_backup="${run_dir_home}/project_remote_pkq/remote_data/${_project_name}/backup/${PKQ_RUN_START_TIME}"
+            _retry_ssh "$host" rsync -a --timeout=60 -e 'ssh -o ConnectTimeout=10 -o BatchMode=yes' "$host":"${_remote_backup}/" "$local_dir/../backup/${PKQ_RUN_START_TIME}/" && echo "backup done"
         fi
         echo "DONE: Remote job finished (id: ${job_id})."
         # bring focus back to kitty
