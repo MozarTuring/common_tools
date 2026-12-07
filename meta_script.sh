@@ -720,18 +720,9 @@ EOF
                 return 2>/dev/null
                 exit 1
             fi
-            echo "nodes with GPUs >= ${PKQ_GPU_SIZE}G: $(echo "${_big_info}" | awk '{print $1}' | sort -u | paste -sd, -)"
-            _features=$(echo "${_big_info}" | awk '!seen[$1]++ {nb++; n=split($3, f, ","); for (i=1; i<=n; i++) if (f[i] != "(null)") cnt[f[i]]++} END {for (k in cnt) if (cnt[k]==nb) print k}' | sort | paste -sd'&' -)
-            if [[ -z ${_features} ]]; then
-                echo "ERROR: the nodes with GPUs >= ${PKQ_GPU_SIZE}G share no feature to use as --constraint"
-                return 2>/dev/null
-                exit 1
-            fi
-            _also_matching=$(echo "${_node_info}" | awk -v min="${PKQ_GPU_SIZE}" -v feats="${_features}" "${_gpu_size_awk} size<min {nf=split(feats, w, \"&\"); ok=1; for (i=1; i<=nf; i++) if (index(\",\" \$3 \",\", \",\" w[i] \",\")==0) ok=0; if (ok) print \$1}" | sort -u | paste -sd, -)
-            if [[ -n ${_also_matching} ]]; then
-                echo "WARNING: --constraint=${_features} also matches nodes with smaller GPUs: ${_also_matching}"
-            fi
-            PKQ_SLURM_NODES="--constraint=${_features}"
+            _big_nodes=$(echo "${_big_info}" | awk '{print $1}' | sort -u | paste -sd, -)
+            echo "nodes with GPUs >= ${PKQ_GPU_SIZE}G: ${_big_nodes}"
+            PKQ_SLURM_NODES="--nodelist=${_big_nodes}"
         fi
         cat ${RUN_DIR_HOME}/project_remote_pkq/common_tools_pikaq/slurm_header.sh ${PKQ_SLURM_FILE} ${RUN_DIR_HOME}/project_remote_pkq/common_tools_pikaq/slurm_tail.sh >pkq_configs/remote/remote_tmps/${PKQ_SERVER_NAME}/slurm.sh
         sbatch_args="--signal=B:USR1@120 --time=${PKQ_RUN_TIME} --nodes=${PKQ_NODES_NUM} --output=pkq_configs/logs_${PKQ_RUN_START_TIME}/job-%j.out --error=pkq_configs/logs_${PKQ_RUN_START_TIME}/job-%j.out ${PKQ_SLURM_NODES}"

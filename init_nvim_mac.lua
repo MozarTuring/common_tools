@@ -2871,6 +2871,8 @@ vim.opt.tabstop = 4
 vim.opt.shiftwidth = 4
 vim.opt.softtabstop = 4
 vim.opt.conceallevel = 0 -- Show all markup syntax (don't hide image links, etc.)
+-- Only GUI frontends (Neovide, nvim-qt, ...) honour linespace; in a terminal the emulator sets line height.
+vim.opt.linespace = 6
 -- File diff (no git): mark first file with ;d, then ;d on second file to compare
 local _pkq_diff_file = nil
 
