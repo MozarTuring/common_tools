@@ -703,7 +703,13 @@ EOF
 
         mkdir -p ${RUN_DIR_HOME}/project_remote_runs/${PKQ_RUN_START_TIME}
         echo "596, PWD, ${PWD}"
-        rsync -a ./ ${RUN_DIR_HOME}/project_remote_runs/${PKQ_RUN_START_TIME}/ # this can allow simutaneous run of same project, have to do this after packages are installed, because sometimes may need to install packages from dirs
+        _pkq_excl=(--exclude='.git')
+        # "-e ." installs the repo itself, which the run needs, so it is not excluded
+        while IFS= read -r _pkq_p; do
+            _pkq_excl+=(--exclude="/${_pkq_p}/")
+        done < <(awk '{ sub(/#.*/, "") } /pip install/ { for (i = 1; i < NF; i++) if ($i == "-e" || $i == "--editable") { p = $(i + 1); sub(/\[.*/, "", p); sub(/^\.\//, "", p); sub(/\/+$/, "", p); if (p != "" && p != "." && p !~ /:\/\//) print p } }' pkq_configs/common.sh 2>/dev/null)
+        echo "run dir excludes: ${_pkq_excl[*]}"
+        rsync -a "${_pkq_excl[@]}" ./ ${RUN_DIR_HOME}/project_remote_runs/${PKQ_RUN_START_TIME}/ # this can allow simutaneous run of same project, have to do this after packages are installed, because sometimes may need to install packages from dirs
         cd ${RUN_DIR_HOME}/project_remote_runs/${PKQ_RUN_START_TIME}
         if [[ ${PKQ_NOTEBOOK} == 1 ]]; then
             PKQ_RUN_COMMAND="jupyter lab --MappingKernelManager.cull_idle_timeout=3600 --MappingKernelManager.cull_interval=360 --MappingKernelManager.cull_connected=True --ip=0.0.0.0 --port=18889 --no-browser --allow-root --NotebookApp.token=''"

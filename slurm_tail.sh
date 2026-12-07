@@ -71,13 +71,7 @@ if [ $exit_code -eq 0 ]; then
     # } | sort -u >"${_pkq_list}"
     # echo "backup: $(wc -l <"${_pkq_list}") files changed since ${_pkq_b}, listed in ${_pkq_list}"
     # mkdir -p "${_pkq_backup}" && rsync -a --files-from="${_pkq_list}" ./ "${_pkq_backup}/" 2>&1 && touch ./pkq_run_succeed.flag
-    _pkq_excl=(--exclude='.*')
-    # "-e ." installs the repo itself, which is what gets backed up, so it is not excluded
-    while IFS= read -r _pkq_p; do
-        _pkq_excl+=(--exclude="/${_pkq_p}/")
-    done < <(awk '{ sub(/#.*/, "") } /pip install/ { for (i = 1; i < NF; i++) if ($i == "-e" || $i == "--editable") { p = $(i + 1); sub(/\[.*/, "", p); sub(/^\.\//, "", p); sub(/\/+$/, "", p); if (p != "" && p != "." && p !~ /:\/\//) print p } }' pkq_configs/common.sh 2>/dev/null)
-    echo "backup excludes: ${_pkq_excl[*]}"
-    mkdir -p "${_pkq_backup}" && rsync -a "${_pkq_excl[@]}" ./ "${_pkq_backup}/" 2>&1 && touch ./pkq_run_succeed.flag
+    mkdir -p "${_pkq_backup}" && rsync -a ./ "${_pkq_backup}/" 2>&1 && touch ./pkq_run_succeed.flag
 
 else
     echo "Command failed with exit code $exit_code."
