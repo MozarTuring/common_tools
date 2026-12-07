@@ -3702,7 +3702,18 @@ run_batch_step = function(template_path, output_path, batch_entries, index, keys
 				.. jobs_file
 				.. " remoteslurm group"
 				.. g
-			vim.fn.system({ "pkill", "-f", "-x", (select_argv:gsub("[%^%$%.%*%+%?%(%)%[%]%{%}%|\\]", "\\%0")) })
+			local old_pids = vim.fn.systemlist({
+				"pgrep",
+				"-f",
+				"-x",
+				(select_argv:gsub("[%^%$%.%*%+%?%(%)%[%]%{%}%|\\]", "\\%0")),
+			})
+			for _, old_pid in ipairs(old_pids) do
+				old_pid = tonumber(vim.trim(old_pid))
+				if old_pid then
+					vim.loop.kill(-old_pid, "sigusr1")
+				end
+			end
 			-- created before the job so that a failed selection can stop it
 			local done_timer = vim.loop.new_timer()
 			local killed_by_user = false
