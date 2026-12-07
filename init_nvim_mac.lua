@@ -3288,6 +3288,7 @@ local function parse_batch_file(batch_file)
 
 	local keys_order = {}
 	local keys_values = {}
+	local server_gpu = {}
 	local pending_line = nil
 	for line in f:lines() do
 		-- Handle line continuation (trailing backslash)
@@ -3306,6 +3307,13 @@ local function parse_batch_file(batch_file)
 				end
 				if value then
 					value = value:match("^%s*(.-)%s*$")
+				end
+				if key == "PKQ_SERVER_NAME" and value then
+					local name, gpu = value:match("^(.-)%s*,%s*(%d+)$")
+					if name then
+						value = name
+						server_gpu[name] = gpu
+					end
 				end
 				if key and key ~= "" then
 					if not keys_values[key] then
@@ -3340,9 +3348,23 @@ local function parse_batch_file(batch_file)
 	if keys_values["PKQ_SERVER_NAME"] then
 		combo_order[#combo_order + 1] = "PKQ_SERVER_NAME"
 	end
+	-- PKQ_GPU_NUM comes from the server's ",<n>" suffix (default 1) unless the file sets it explicitly;
+	-- it goes right after PKQ_SERVER_NAME in keys_order so later exports such as MEM_PER_TASK can use it
+	local gpu_from_server = keys_values["PKQ_SERVER_NAME"] ~= nil and keys_values["PKQ_GPU_NUM"] == nil
+	if gpu_from_server then
+		for i, k in ipairs(keys_order) do
+			if k == "PKQ_SERVER_NAME" then
+				table.insert(keys_order, i + 1, "PKQ_GPU_NUM")
+				break
+			end
+		end
+	end
 	local entries = {}
 	local function build_combo(idx, current)
 		if idx > #combo_order then
+			if gpu_from_server then
+				current["PKQ_GPU_NUM"] = server_gpu[current["PKQ_SERVER_NAME"]] or "1"
+			end
 			local raw_parts = {}
 			for _, k in ipairs(keys_order) do
 				raw_parts[#raw_parts + 1] = k .. "=" .. current[k]
@@ -3485,7 +3507,7 @@ run_batch_step = function(template_path, output_path, batch_entries, index, keys
 	local entry = batch_entries[index]
 	-- tmpdate recreated whenever run_batch_sequence(); it also names this run's config local_<tmpdate>.sh
 	local tmpdate = os.date("%Y%m%d%H%M%S")
-	local config_path = output_path:format(tmpdate)
+	local config_path = output_path:format(tmpdate) -- if not use tmpdate, then first run may not finish read it when next run override it
 	local cmd_base = "bash ~/project/common_tools/meta_script.sh " .. config_path .. " "
 
 	if index == 1 then
@@ -3537,7 +3559,7 @@ run_batch_step = function(template_path, output_path, batch_entries, index, keys
 	local function group_key(i)
 		local parts = {}
 		for _, key in ipairs(keys_order) do
-			if key ~= "PKQ_SERVER_NAME" then
+			if key ~= "PKQ_SERVER_NAME" and key ~= "PKQ_GPU_NUM" then
 				parts[#parts + 1] = key .. "=" .. tostring(batch_entries[i].overrides[key])
 			end
 		end
