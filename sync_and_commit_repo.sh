@@ -8,6 +8,7 @@ cd $HOME/project/
 repo_path="$1"
 branch_file="$HOME/project/zzzpkqoutput/${repo_path}/git_branch.txt"
 mkdir -p "$(dirname "${branch_file}")"
+rm -rf "$HOME/project/zzzpkqoutput/${repo_path}/rsynced_run_dir_home.txt" "$HOME/project/zzzpkqoutput/${repo_path}/rsynced_run_dir_home.txt.lock"
 cd "$repo_path"
 git show-ref --verify --quiet refs/heads/pikaq && echo "Branch pikaq already exists, skipping rename." || (git branch -m pikaq && echo "Branch renamed to pikaq")
 

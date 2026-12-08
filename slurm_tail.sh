@@ -11,37 +11,57 @@ export LD_LIBRARY_PATH=${_nv_libs:+${_nv_libs}:}${LD_LIBRARY_PATH:-}
 echo "LD_LIBRARY_PATH, ${LD_LIBRARY_PATH}"
 echo "PWD, ${PWD}"
 echo "PKQ_RUN_COMMAND, ${PKQ_RUN_COMMAND}"
-_pkq_shrink_batch() {
-    local -a w
-    read -ra w <<< "${PKQ_RUN_COMMAND}"
-    local i bs_i= ga_i= bs ga p
-    for i in "${!w[@]}"; do
-        case ${w[i]%%=*} in
-            --batch_size|--train_batch_size|--per_device_train_batch_size) bs_i=$i ;;
-            --gradient_accumulation_steps) ga_i=$i ;;
+_pkq_parse_batch() {
+    read -ra _pkq_w <<< "${PKQ_RUN_COMMAND}"
+    local i
+    _pkq_bs_i= _pkq_ga_i=
+    for i in "${!_pkq_w[@]}"; do
+        case ${_pkq_w[i]%%=*} in
+            --batch_size|--train_batch_size|--per_device_train_batch_size) _pkq_bs_i=$i ;;
+            --gradient_accumulation_steps) _pkq_ga_i=$i ;;
         esac
     done
-    [[ -n $bs_i && -n $ga_i ]] || { echo "OOM retry: no batch size / gradient_accumulation_steps flag in PKQ_RUN_COMMAND."; return 1; }
-    [[ ${w[bs_i]} == *=* ]] && bs=${w[bs_i]#*=} || bs=${w[bs_i+1]}
-    [[ ${w[ga_i]} == *=* ]] && ga=${w[ga_i]#*=} || ga=${w[ga_i+1]}
-    [[ $bs =~ ^[0-9]+$ && $ga =~ ^[0-9]+$ ]] || { echo "OOM retry: non-integer batch size ($bs) or gradient_accumulation_steps ($ga)."; return 1; }
-    (( bs > 1 )) || { echo "OOM retry: batch size is already 1."; return 1; }
+    [[ -n $_pkq_bs_i && -n $_pkq_ga_i ]] || { echo "$1: no batch size / gradient_accumulation_steps flag in PKQ_RUN_COMMAND."; return 1; }
+    [[ ${_pkq_w[_pkq_bs_i]} == *=* ]] && _pkq_bs=${_pkq_w[_pkq_bs_i]#*=} || _pkq_bs=${_pkq_w[_pkq_bs_i+1]}
+    [[ ${_pkq_w[_pkq_ga_i]} == *=* ]] && _pkq_ga=${_pkq_w[_pkq_ga_i]#*=} || _pkq_ga=${_pkq_w[_pkq_ga_i+1]}
+    [[ $_pkq_bs =~ ^[0-9]+$ && $_pkq_ga =~ ^[0-9]+$ ]] || { echo "$1: non-integer batch size ($_pkq_bs) or gradient_accumulation_steps ($_pkq_ga)."; return 1; }
+}
+_pkq_write_batch() {
+    [[ ${_pkq_w[_pkq_bs_i]} == *=* ]] && _pkq_w[_pkq_bs_i]=${_pkq_w[_pkq_bs_i]%%=*}=$1 || _pkq_w[_pkq_bs_i+1]=$1
+    [[ ${_pkq_w[_pkq_ga_i]} == *=* ]] && _pkq_w[_pkq_ga_i]=${_pkq_w[_pkq_ga_i]%%=*}=$2 || _pkq_w[_pkq_ga_i+1]=$2
+    PKQ_RUN_COMMAND="${_pkq_w[*]}"
+}
+_pkq_split_batch() {
+    local n=$1 g a b
+    _pkq_parse_batch "Multi-GPU split" || return 1
+    a=$_pkq_ga; b=$n
+    while (( b )); do g=$((a % b)); a=$b; b=$g; done
+    # divide gradient_accumulation_steps first so the per-GPU batch size (memory) stays as given
+    (( _pkq_bs % (n / a) == 0 )) || { echo "Multi-GPU split: batch size ${_pkq_bs} x gradient_accumulation_steps ${_pkq_ga} is not divisible by ${n} GPUs; command left unchanged."; return 1; }
+    echo "Multi-GPU split (${n} GPUs): batch size ${_pkq_bs} -> $((_pkq_bs / (n / a))), gradient_accumulation_steps ${_pkq_ga} -> $((_pkq_ga / a)); global batch size stays $((_pkq_bs * _pkq_ga))."
+    _pkq_write_batch $((_pkq_bs / (n / a))) $((_pkq_ga / a))
+}
+_pkq_shrink_batch() {
+    local i p
+    _pkq_parse_batch "OOM retry" || return 1
+    (( _pkq_bs > 1 )) || { echo "OOM retry: batch size is already 1."; return 1; }
     # divide by the smallest prime factor so bs * ga stays exactly the same
-    p=$bs
-    for (( i = 2; i * i <= bs; i++ )); do
-        (( bs % i == 0 )) && { p=$i; break; }
+    p=$_pkq_bs
+    for (( i = 2; i * i <= _pkq_bs; i++ )); do
+        (( _pkq_bs % i == 0 )) && { p=$i; break; }
     done
-    echo "OOM retry: batch size ${bs} -> $((bs / p)), gradient_accumulation_steps ${ga} -> $((ga * p))."
-    bs=$((bs / p)); ga=$((ga * p))
-    [[ ${w[bs_i]} == *=* ]] && w[bs_i]=${w[bs_i]%%=*}=$bs || w[bs_i+1]=$bs
-    [[ ${w[ga_i]} == *=* ]] && w[ga_i]=${w[ga_i]%%=*}=$ga || w[ga_i+1]=$ga
-    PKQ_RUN_COMMAND="${w[*]}"
+    echo "OOM retry: batch size ${_pkq_bs} -> $((_pkq_bs / p)), gradient_accumulation_steps ${_pkq_ga} -> $((_pkq_ga * p))."
+    _pkq_write_batch $((_pkq_bs / p)) $((_pkq_ga * p))
 }
 
 if [[ -z ${PKQ_RUN_COMMAND} ]]; then
     exit_code=0
 else
     _pkq_job_out=$(scontrol show job "${SLURM_JOB_ID}" -o 2>/dev/null | grep -o 'StdOut=[^ ]*' | cut -d= -f2-)
+    _pkq_ngpu=${SLURM_GPUS_ON_NODE:-${PKQ_GPU_NUM:-1}}
+    if [[ $_pkq_ngpu =~ ^[0-9]+$ ]] && (( _pkq_ngpu > 1 )) && _pkq_split_batch "${_pkq_ngpu}"; then
+        echo "PKQ_RUN_COMMAND, ${PKQ_RUN_COMMAND}"
+    fi
     while true; do
         # byte offset of the job .out before this attempt, so only this attempt's output is checked for OOM
         _pkq_out_offset=$(stat -c %s "${_pkq_job_out}" 2>/dev/null || echo 0)

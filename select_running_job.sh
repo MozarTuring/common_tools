@@ -81,7 +81,7 @@ _run_ssh_pids() {
 #                      line); if no such ssh is found (it is just ending), wait as above
 # the local output dirs of cancelled or killed runs are removed at the end; a run whose scancel was not confirmed keeps it
 _cleanup_rest() {
-    local _drop=() _t _ts_re='^[0-9]{8}_[0-9]{6}$' _pending _pids _sshd
+    local _drop=() _t _ts_re='^[0-9]{8}_?[0-9]{6}$' _pending _pids _sshd
     while :; do
         _read_jobs
         _pending=()

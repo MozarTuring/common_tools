@@ -2339,6 +2339,7 @@ vim.cmd([[
 let g:mkdp_auto_start = 0
 let g:mkdp_auto_close = 0
 let g:mkdp_browser = 'safari'
+let g:mkdp_markdown_css = expand('~/project/common_tools/mkdp_markdown.css')
 ]])
 
 local grip_port = 6419
@@ -2552,6 +2553,42 @@ vim.api.nvim_create_autocmd({ "BufDelete", "BufWipeout" }, {
 		stop_mkdp_watcher(args.buf)
 	end,
 })
+
+--local _typora_opened = {}
+--
+--vim.api.nvim_create_autocmd("BufReadPost", {
+--	pattern = "*.md",
+--	callback = function(args)
+--		local path = vim.api.nvim_buf_get_name(args.buf)
+--		-- BufReadPost also fires when checktime reloads the buffer; open each file in Typora only once
+--		if vim.bo[args.buf].buftype ~= "" or vim.fn.filereadable(path) == 0 or _typora_opened[path] then
+--			return
+--		end
+--		_typora_opened[path] = true
+--		vim.fn.jobstart({ "open", "-g", "-a", "Typora", path }, { detach = true })
+--		start_mkdp_watcher(args.buf)
+--	end,
+--})
+
+-- called by the preview server (lazy_nvim/markdown-preview.nvim/app/routes.js) on cmd+shift+click in Safari
+function _G.PkqMkdpJump(buf, line)
+	if not vim.api.nvim_buf_is_valid(buf) then
+		return
+	end
+	local win = vim.fn.bufwinid(buf)
+	if win ~= -1 then
+		vim.api.nvim_set_current_win(win)
+	else
+		vim.api.nvim_set_current_buf(buf)
+	end
+	line = math.min(line, vim.api.nvim_buf_line_count(buf))
+	vim.api.nvim_win_set_cursor(0, { line, 0 })
+	vim.cmd("normal! zz")
+	local app = vim.env.__CFBundleIdentifier
+	if app and app ~= "" then
+		vim.fn.jobstart({ "open", "-b", app }, { detach = true })
+	end
+end
 
 vim.api.nvim_create_autocmd("FileType", {
 	pattern = "markdown",

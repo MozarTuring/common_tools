@@ -535,8 +535,23 @@ if [[ "$1" == *"/local_${2}.sh" ]]; then
             rsync -av --safe-links ${_tmppath}/ "$PKQ_SERVER_NAME":${_remote_dir}/../project_nogit/useful_on_remote/
         )
     }
-    _rsync_repo common_tools
-    _rsync_repo "$_project_name"
+    # a batch rsyncs the repos once per run_dir_home; the lock is held through the rsync so that the batch's other runs
+    # on the same run_dir_home do not submit before the code is there. sync_and_commit_repo.sh clears the record per batch
+    _rsync_record="${local_dir_pre}/rsynced_run_dir_home.txt"
+    _rsync_needed=1
+    if [[ -n "${_group}" ]]; then
+        until mkdir "${_rsync_record}.lock" 2>/dev/null; do sleep 0.2; done
+        grep -qxF "${run_dir_home}" "${_rsync_record}" 2>/dev/null && _rsync_needed=""
+    fi
+    _rsync_ok=1
+    if [[ -n "${_rsync_needed}" ]]; then
+        _rsync_repo common_tools && _rsync_repo "$_project_name" || _rsync_ok=""
+        [[ -n "${_rsync_ok}" && -n "${_group}" ]] && echo "${run_dir_home}" >>"${_rsync_record}"
+    else
+        echo "repos already rsynced to ${run_dir_home} in this batch, skipping _rsync_repo"
+    fi
+    [[ -n "${_group}" ]] && rmdir "${_rsync_record}.lock"
+    [[ -n "${_rsync_ok}" ]]
 
     if [[ -d /Users/jinma63/project/zzzpkqoutput/${_project_name}/backup ]]; then
         tmp_path=${run_dir_home}/project_remote_pkq/remote_data/${_project_name}/backup
