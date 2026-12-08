@@ -338,9 +338,9 @@ EOF
     # no interactive session needed when the env of the last run (its pip list) already has every package
     # common.sh installs, at the specified versions
     # PKQ_INTERACTIVE is decided here, not configured: a value from the config is ignored
-    if [[ -n ${PKQ_INTERACTIVE} ]]; then
-        echo "WARNING: PKQ_INTERACTIVE=${PKQ_INTERACTIVE} from the config is ignored, it is decided automatically"
-    fi
+    # if [[ -n ${PKQ_INTERACTIVE} ]]; then
+    #     echo "WARNING: PKQ_INTERACTIVE=${PKQ_INTERACTIVE} from the config is ignored, it is decided automatically"
+    # fi
     PKQ_INTERACTIVE=1
     _pkgs_txt=${PKQ_CONDAENV}/pkq_packages.txt
     if [[ ! -f ${_pkgs_txt} ]]; then
