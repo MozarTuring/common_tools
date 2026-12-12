@@ -2,6 +2,7 @@
 # brew install pngpaste
 brew install texlive
 brew install fd
+brew install graphviz
 # zsh
 # rm ~/.zshrc
 # ln -s ${HOME}/project/common_tools/zshrc ~/.zshrc
