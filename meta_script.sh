@@ -419,6 +419,14 @@ if [[ "$1" == *"/local_${2}.sh" ]]; then
         rmdir "${_jobs_file}.lock"
         _have_lock=""
     }
+    # held from the rsync through the ssh; released on every exit path, or the group's other runs would wait forever
+    _rsync_lock_held=""
+    _rsync_unlock() {
+        if [[ -n "${_rsync_lock_held}" ]]; then
+            rmdir "${_rsync_record}.lock" 2>/dev/null || true
+            _rsync_lock_held=""
+        fi
+    }
     # init_nvim_mac.lua waits on this tmux channel (named by the run's tmpdate) to know the run has ended
     _signal_run_end() {
         if [[ -n "${TMUX_PANE}" ]] && command -v tmux >/dev/null; then
@@ -429,6 +437,7 @@ if [[ "$1" == *"/local_${2}.sh" ]]; then
     _recorded=""
     # remove this run's line: select_running_job.sh waits on a line without a job id until it gets one or is gone
     _unrecord_run() {
+        _rsync_unlock
         if [[ -n "${_recorded}" && -f "${_jobs_file}" ]]; then
             [[ -n "${_have_lock}" ]] || _jobs_lock
             awk -F, -v t="${PKQ_RUN_START_TIME}" '$6 != t' "${_jobs_file}" >"${_jobs_file}.tmp" &&
@@ -537,12 +546,13 @@ if [[ "$1" == *"/local_${2}.sh" ]]; then
             rsync -av --safe-links ${_tmppath}/ "$PKQ_SERVER_NAME":${_remote_dir}/../project_nogit/useful_on_remote/
         )
     }
-    # a batch rsyncs the repos once per run_dir_home; the lock is held through the rsync so that the batch's other runs
-    # on the same run_dir_home do not submit before the code is there. sync_and_commit_repo.sh clears the record per batch
+    # a batch rsyncs the repos once per run_dir_home; the lock is held through the rsync and the ssh so that the batch's
+    # other runs on the same run_dir_home do not submit before the code is there. sync_and_commit_repo.sh clears the record per batch
     _rsync_record="${local_dir_pre}/rsynced_run_dir_home.txt"
     _rsync_needed=1
     if [[ -n "${_group}" ]]; then
         until mkdir "${_rsync_record}.lock" 2>/dev/null; do sleep 0.2; done
+        _rsync_lock_held=1
         grep -qxF "${run_dir_home}" "${_rsync_record}" 2>/dev/null && _rsync_needed=""
     fi
     _rsync_ok=1
@@ -552,7 +562,6 @@ if [[ "$1" == *"/local_${2}.sh" ]]; then
     else
         echo "repos already rsynced to ${run_dir_home} in this batch, skipping _rsync_repo"
     fi
-    [[ -n "${_group}" ]] && rmdir "${_rsync_record}.lock"
     [[ -n "${_rsync_ok}" ]]
 
     if [[ -d /Users/jinma63/project/zzzpkqoutput/${_project_name}/backup ]]; then
@@ -579,6 +588,7 @@ if [[ "$1" == *"/local_${2}.sh" ]]; then
         # Place your main task commands here
     else
         echo "Canceled."
+        _rsync_unlock
         exit 1
     fi
     # exit
@@ -618,6 +628,7 @@ if [[ "$1" == *"/local_${2}.sh" ]]; then
     # the pipe's status is tee's: re-raise a failed ssh so the ERR trap still fires as before
 
     _ssh_rc=${PIPESTATUS[0]}
+    _rsync_unlock
     [[ ${_ssh_rc} -eq 0 ]] || (exit ${_ssh_rc})
     # a 7th field ssh_done: select_running_job.sh then waits for the job id instead of killing this run's ssh
     if [[ -n "${_recorded}" ]]; then
